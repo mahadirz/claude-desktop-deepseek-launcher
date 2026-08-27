@@ -10,14 +10,14 @@ The proxy is needed because Claude Desktop sends some Anthropic-compatible reque
 
 Experimental. Claude Desktop's Cowork 3P profile format is not a stable public plugin API, so future Claude Desktop updates can break this launcher.
 
-Tested on macOS with Claude Desktop 3P mode. Windows paths are implemented but need broader testing.
+Tested on macOS with Claude Desktop 3P mode. Windows and Linux paths are implemented but need broader testing.
 
 ## Requirements
 
-- Claude Desktop installed
+- Claude Desktop installed (on Linux, the `claude-desktop` binary on `PATH`)
 - Python 3.10 or newer
 - A DeepSeek API key beginning with `sk-`
-- macOS or Windows
+- macOS, Windows, or Linux
 
 ## Quick Start
 
@@ -76,6 +76,8 @@ On macOS, the launcher writes these files:
 ~/Library/Application Support/Claude-3p/configLibrary/_meta.json
 ~/Library/Application Support/Claude-3p/configLibrary/00000000-0000-4000-8000-00000000d335.json
 ```
+
+On Linux the same files live under `~/.config/Claude` and `~/.config/Claude-3p` (honoring `$XDG_CONFIG_HOME` when set).
 
 It creates timestamped `.bak` backups before overwriting existing JSON files.
 

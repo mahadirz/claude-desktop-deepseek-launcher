@@ -1,13 +1,16 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from claude_deepseek_launcher.__main__ import (
     LaunchError,
     apply_cowork_auto_mode_config,
     apply_profile,
     estimate_input_tokens,
+    linux_paths,
     normalize_api_key,
     parse_model_maps,
     rewrite_model_routes,
@@ -19,6 +22,18 @@ from claude_deepseek_launcher.__main__ import (
 
 
 class LauncherHelpersTest(unittest.TestCase):
+    def test_linux_paths_honors_xdg_config_home(self) -> None:
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": "/tmp/xdg"}):
+            self.assertEqual(linux_paths(), (Path("/tmp/xdg/Claude"), Path("/tmp/xdg/Claude-3p")))
+
+    def test_linux_paths_defaults_to_config(self) -> None:
+        with mock.patch.dict(os.environ):
+            os.environ.pop("XDG_CONFIG_HOME", None)
+            self.assertEqual(
+                linux_paths(),
+                (Path.home() / ".config" / "Claude", Path.home() / ".config" / "Claude-3p"),
+            )
+
     def test_normalize_api_key_strips_bearer_prefix(self) -> None:
         self.assertEqual(normalize_api_key("Bearer sk-test"), "sk-test")
         self.assertEqual(normalize_api_key("bearer sk-test"), "sk-test")

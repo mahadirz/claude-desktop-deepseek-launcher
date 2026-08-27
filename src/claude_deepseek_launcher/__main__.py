@@ -69,12 +69,8 @@ class LaunchError(RuntimeError):
 
 
 def state_dir() -> Path:
-    root = Path.home() / "Library" / "Application Support" / "Claude-3p"
-    if platform.system().lower() == "windows":
-        local = os.environ.get("LOCALAPPDATA")
-        if local:
-            root = Path(local) / "Claude-3p"
-    return root / "deepseek-launcher"
+    _, third_party_root = config_roots()
+    return third_party_root / "deepseek-launcher"
 
 
 def route_model_map_path() -> Path:
@@ -125,13 +121,21 @@ def windows_paths() -> tuple[Path, Path]:
     return Path(local) / "Claude", Path(local) / "Claude-3p"
 
 
+def linux_paths() -> tuple[Path, Path]:
+    config_home = os.environ.get("XDG_CONFIG_HOME")
+    base = Path(config_home) if config_home else Path.home() / ".config"
+    return base / "Claude", base / "Claude-3p"
+
+
 def config_roots() -> tuple[Path, Path]:
     system = platform.system().lower()
     if system == "darwin":
         return mac_paths()
     if system == "windows":
         return windows_paths()
-    raise LaunchError("Claude Desktop 3P launch is supported here only on macOS and Windows")
+    if system == "linux":
+        return linux_paths()
+    raise LaunchError("Claude Desktop 3P launch is supported here only on macOS, Windows, and Linux")
 
 
 def claude_app_exists() -> bool:
@@ -150,6 +154,8 @@ def claude_app_exists() -> bool:
             Path(local) / "AnthropicClaude" / "Claude.exe",
         ]
         return any(path.exists() for path in candidates)
+    if system == "linux":
+        return shutil.which("claude-desktop") is not None
     return False
 
 
@@ -304,6 +310,14 @@ def is_claude_running() -> bool:
             check=False,
         )
         return bool(result.stdout.strip())
+    if system == "linux":
+        result = subprocess.run(
+            ["pgrep", "-x", "claude-desktop"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return result.returncode == 0
     return False
 
 
@@ -324,6 +338,13 @@ def quit_claude() -> None:
             ],
             check=False,
         )
+        return
+    if system == "linux":
+        if shutil.which("wmctrl"):
+            subprocess.run(["wmctrl", "-c", "Claude"], check=False)
+        else:
+            subprocess.run(["pkill", "-TERM", "-x", "claude-desktop"], check=False)
+        return
 
 
 def open_claude() -> None:
@@ -335,6 +356,17 @@ def open_claude() -> None:
         subprocess.run(
             ["powershell.exe", "-NoProfile", "-Command", "Start-Process Claude"],
             check=True,
+        )
+        return
+    if system == "linux":
+        binary = shutil.which("claude-desktop")
+        if not binary:
+            raise LaunchError("claude-desktop binary not found on PATH")
+        subprocess.Popen(
+            [binary],
+            start_new_session=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
         return
     raise LaunchError("Cannot open Claude Desktop on this platform")
